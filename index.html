@@ -1,0 +1,498 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>정독실 - 스터디카페 좌석 신청</title>
+  <style>
+    :root {
+      --bg: #f4f6f4;
+      --card: #ffffff;
+      --text: #1f2937;
+      --muted: #6b7280;
+      --border: #e5e7eb;
+      --available: #ecfdf5;
+      --available-border: #10b981;
+      --available-text: #065f46;
+      --selected: #2563eb;
+      --occupied: #f3f4f6;
+      --occupied-border: #d1d5db;
+      --occupied-text: #9ca3af;
+      --danger: #ef4444;
+    }
+
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, "Apple SD Gothic Neo", "Pretendard", "Malgun Gothic", sans-serif;
+      background-color: var(--bg);
+      color: var(--text);
+      padding: 24px 16px;
+      line-height: 1.5;
+    }
+
+    .container {
+      max-width: 960px;
+      margin: 0 auto;
+    }
+
+    header {
+      display: flex;
+      justify-content: space-between;
+      align-items: flex-end;
+      flex-wrap: wrap;
+      gap: 12px;
+      margin-bottom: 24px;
+      padding-bottom: 16px;
+      border-bottom: 2px solid var(--border);
+    }
+
+    .brand h1 {
+      font-size: 1.8rem;
+      font-weight: 800;
+      letter-spacing: -0.5px;
+      color: #111827;
+    }
+
+    .brand p {
+      font-size: 0.9rem;
+      color: var(--muted);
+    }
+
+    .stats {
+      display: flex;
+      gap: 12px;
+      font-size: 0.9rem;
+    }
+
+    .stat-badge {
+      background: var(--card);
+      border: 1px solid var(--border);
+      padding: 6px 12px;
+      border-radius: 999px;
+      font-weight: 600;
+    }
+
+    .stat-badge span { color: var(--available-border); }
+
+    .layout {
+      display: grid;
+      grid-template-columns: 1.6fr 1fr;
+      gap: 20px;
+      align-items: start;
+    }
+
+    @media (max-width: 768px) {
+      .layout { grid-template-columns: 1fr; }
+    }
+
+    .panel {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 16px;
+      padding: 20px;
+      box-shadow: 0 4px 12px rgba(0, 0, 0, 0.03);
+    }
+
+    .legend {
+      display: flex;
+      gap: 16px;
+      font-size: 0.85rem;
+      color: var(--muted);
+      margin-bottom: 18px;
+    }
+
+    .legend-item {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+    }
+
+    .dot {
+      width: 12px;
+      height: 12px;
+      border-radius: 4px;
+      border: 1px solid transparent;
+    }
+
+    .dot.available { background: var(--available); border-color: var(--available-border); }
+    .dot.selected { background: var(--selected); }
+    .dot.occupied { background: var(--occupied); border-color: var(--occupied-border); }
+
+    .zone-label {
+      font-size: 0.8rem;
+      font-weight: 700;
+      color: var(--muted);
+      margin: 14px 0 8px;
+      display: flex;
+      justify-content: space-between;
+    }
+
+    .zone-label:first-of-type { margin-top: 0; }
+
+    .seat-grid {
+      display: grid;
+      grid-template-columns: repeat(5, 1fr);
+      gap: 10px;
+    }
+
+    .seat {
+      aspect-ratio: 1 / 0.9;
+      border-radius: 10px;
+      border: 1.5px solid var(--available-border);
+      background: var(--available);
+      color: var(--available-text);
+      display: flex;
+      flex-direction: column;
+      justify-content: center;
+      align-items: center;
+      cursor: pointer;
+      transition: transform 0.12s ease, box-shadow 0.12s ease;
+      padding: 6px;
+      text-align: center;
+    }
+
+    .seat:hover {
+      transform: translateY(-2px);
+      box-shadow: 0 4px 10px rgba(0, 0, 0, 0.08);
+    }
+
+    .seat-num {
+      font-size: 1.05rem;
+      font-weight: 800;
+    }
+
+    .seat-status {
+      font-size: 0.72rem;
+      margin-top: 2px;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      max-width: 100%;
+    }
+
+    .seat.selected {
+      background: var(--selected);
+      border-color: var(--selected);
+      color: #ffffff;
+    }
+
+    .seat.occupied {
+      background: var(--occupied);
+      border-color: var(--occupied-border);
+      color: var(--occupied-text);
+    }
+
+    .door-bar {
+      margin-top: 18px;
+      text-align: center;
+      font-size: 0.8rem;
+      color: var(--muted);
+      border-top: 2px dashed var(--border);
+      padding-top: 10px;
+    }
+
+    .panel h2 {
+      font-size: 1.15rem;
+      margin-bottom: 14px;
+    }
+
+    .empty-guide {
+      color: var(--muted);
+      font-size: 0.92rem;
+      padding: 28px 0;
+      text-align: center;
+    }
+
+    .form-group {
+      margin-bottom: 14px;
+    }
+
+    label {
+      display: block;
+      font-size: 0.85rem;
+      font-weight: 600;
+      margin-bottom: 6px;
+      color: #374151;
+    }
+
+    input, select {
+      width: 100%;
+      padding: 10px 12px;
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      font-size: 0.95rem;
+      outline: none;
+    }
+
+    input:focus, select:focus {
+      border-color: var(--selected);
+    }
+
+    .btn {
+      width: 100%;
+      padding: 12px;
+      border: none;
+      border-radius: 8px;
+      font-size: 0.95rem;
+      font-weight: 700;
+      cursor: pointer;
+      transition: opacity 0.15s;
+    }
+
+    .btn:hover { opacity: 0.92; }
+    .btn-primary { background: var(--selected); color: #fff; }
+    .btn-danger { background: var(--danger); color: #fff; }
+    .btn-ghost {
+      background: transparent;
+      color: var(--muted);
+      font-size: 0.8rem;
+      margin-top: 14px;
+      text-decoration: underline;
+    }
+
+    .info-box {
+      background: #f9fafb;
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 14px;
+      margin-bottom: 16px;
+      font-size: 0.9rem;
+    }
+
+    .info-box p { margin-bottom: 6px; }
+    .info-box p:last-child { margin-bottom: 0; }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <header>
+      <div class="brand">
+        <h1>정독실</h1>
+        <p>조용하고 쾌적한 15석 스터디카페 좌석 신청</p>
+      </div>
+      <div class="stats">
+        <div class="stat-badge">전체 15석</div>
+        <div class="stat-badge">잔여 <span id="availableCount">15</span>석</div>
+      </div>
+    </header>
+
+    <div class="layout">
+      <!-- 좌석 배치도 -->
+      <section class="panel">
+        <div class="legend">
+          <div class="legend-item"><span class="dot available"></span> 이용 가능</div>
+          <div class="legend-item"><span class="dot selected"></span> 선택됨</div>
+          <div class="legend-item"><span class="dot occupied"></span> 사용 중</div>
+        </div>
+
+        <div class="zone-label"><span>창가석 (1 ~ 5번)</span><span>자연 채광</span></div>
+        <div class="seat-grid" id="zone1"></div>
+
+        <div class="zone-label"><span>중앙석 (6 ~ 10번)</span><span>일반 데스크</span></div>
+        <div class="seat-grid" id="zone2"></div>
+
+        <div class="zone-label"><span>집중석 (11 ~ 15번)</span><span>파티션 독서실형</span></div>
+        <div class="seat-grid" id="zone3"></div>
+
+        <div class="door-bar">출입문 / 키오스크</div>
+      </section>
+
+      <!-- 신청 및 관리 패널 -->
+      <aside class="panel">
+        <h2 id="panelTitle">좌석 신청</h2>
+        <div id="panelBody">
+          <div class="empty-guide">
+            왼쪽 배치도에서 원하시는 좌석을<br />선택해 주세요.
+          </div>
+        </div>
+        <button class="btn btn-ghost" id="resetAllBtn" type="button">전체 좌석 초기화 (테스트용)</button>
+      </aside>
+    </div>
+  </div>
+
+  <script>
+    const STORAGE_KEY = "jeongdoksil_seats_v1";
+    const TOTAL_SEATS = 15;
+
+    let seats = loadSeats();
+    let selectedSeatId = null;
+
+    function createInitialSeats() {
+      return Array.from({ length: TOTAL_SEATS }, (_, i) => ({
+        id: i + 1,
+        zone: i < 5 ? "창가석" : i < 10 ? "중앙석" : "집중석",
+        occupied: false,
+        userName: "",
+        pin: "",
+        startTime: "",
+        endTime: "",
+        duration: ""
+      }));
+    }
+
+    function loadSeats() {
+      const saved = localStorage.getItem(STORAGE_KEY);
+      if (saved) {
+        try {
+          const parsed = JSON.parse(saved);
+          if (Array.isArray(parsed) && parsed.length === TOTAL_SEATS) return parsed;
+        } catch (e) {}
+      }
+      return createInitialSeats();
+    }
+
+    function saveSeats() {
+      localStorage.setItem(STORAGE_KEY, JSON.stringify(seats));
+    }
+
+    function formatTime(date) {
+      return date.toTimeString().slice(0, 5);
+    }
+
+    function renderSeats() {
+      const zones = [
+        document.getElementById("zone1"),
+        document.getElementById("zone2"),
+        document.getElementById("zone3")
+      ];
+      zones.forEach(z => (z.innerHTML = ""));
+
+      let available = 0;
+
+      seats.forEach(seat => {
+        if (!seat.occupied) available++;
+
+        const btn = document.createElement("button");
+        btn.type = "button";
+        btn.className = "seat";
+        if (seat.occupied) btn.classList.add("occupied");
+        if (seat.id === selectedSeatId) btn.classList.add("selected");
+
+        btn.innerHTML = `
+          <span class="seat-num">${seat.id}번</span>
+          <span class="seat-status">${seat.occupied ? seat.userName : "이용 가능"}</span>
+        `;
+
+        btn.addEventListener("click", () => {
+          selectedSeatId = seat.id;
+          renderSeats();
+          renderPanel();
+        });
+
+        const zoneIndex = seat.id <= 5 ? 0 : seat.id <= 10 ? 1 : 2;
+        zones[zoneIndex].appendChild(btn);
+      });
+
+      document.getElementById("availableCount").textContent = available;
+    }
+
+    function renderPanel() {
+      const titleEl = document.getElementById("panelTitle");
+      const bodyEl = document.getElementById("panelBody");
+
+      if (!selectedSeatId) {
+        titleEl.textContent = "좌석 신청";
+        bodyEl.innerHTML = `<div class="empty-guide">왼쪽 배치도에서 원하시는 좌석을<br />선택해 주세요.</div>`;
+        return;
+      }
+
+      const seat = seats.find(s => s.id === selectedSeatId);
+
+      if (!seat.occupied) {
+        titleEl.textContent = `${seat.id}번 좌석 신청 (${seat.zone})`;
+        bodyEl.innerHTML = `
+          <form id="bookForm">
+            <div class="form-group">
+              <label for="userName">이름</label>
+              <input type="text" id="userName" placeholder="홍길동" required maxlength="10" />
+            </div>
+            <div class="form-group">
+              <label for="userPin">퇴실용 비밀번호 (숫자 4자리)</label>
+              <input type="password" id="userPin" placeholder="연락처 뒷 4자리" required pattern="\\d{4}" maxlength="4" />
+            </div>
+            <div class="form-group">
+              <label for="duration">이용 시간</label>
+              <select id="duration">
+                <option value="2">2시간</option>
+                <option value="4" selected>4시간</option>
+                <option value="6">6시간</option>
+                <option value="12">종일권 (12시간)</option>
+              </select>
+            </div>
+            <button type="submit" class="btn btn-primary">좌석 신청하기</button>
+          </form>
+        `;
+
+        document.getElementById("bookForm").addEventListener("submit", e => {
+          e.preventDefault();
+          const name = document.getElementById("userName").value.trim();
+          const pin = document.getElementById("userPin").value.trim();
+          const hours = parseInt(document.getElementById("duration").value, 10);
+
+          const now = new Date();
+          const end = new Date(now.getTime() + hours * 60 * 60 * 1000);
+
+          seat.occupied = true;
+          seat.userName = name;
+          seat.pin = pin;
+          seat.startTime = formatTime(now);
+          seat.endTime = formatTime(end);
+          seat.duration = `${hours}시간`;
+
+          saveSeats();
+          renderSeats();
+          renderPanel();
+        });
+      } else {
+        titleEl.textContent = `${seat.id}번 좌석 이용 중 (${seat.zone})`;
+        bodyEl.innerHTML = `
+          <div class="info-box">
+            <p><strong>이용자:</strong> ${seat.userName}</p>
+            <p><strong>입실 시간:</strong> ${seat.startTime}</p>
+            <p><strong>종료 예정:</strong> ${seat.endTime} (${seat.duration})</p>
+          </div>
+          <form id="checkoutForm">
+            <div class="form-group">
+              <label for="checkPin">퇴실 비밀번호 확인 (4자리)</label>
+              <input type="password" id="checkPin" placeholder="신청 시 입력한 4자리" required maxlength="4" />
+            </div>
+            <button type="submit" class="btn btn-danger">퇴실 처리하기</button>
+          </form>
+        `;
+
+        document.getElementById("checkoutForm").addEventListener("submit", e => {
+          e.preventDefault();
+          const inputPin = document.getElementById("checkPin").value.trim();
+          if (inputPin !== seat.pin) {
+            alert("비밀번호가 일치하지 않습니다.");
+            return;
+          }
+          seat.occupied = false;
+          seat.userName = "";
+          seat.pin = "";
+          seat.startTime = "";
+          seat.endTime = "";
+          seat.duration = "";
+
+          saveSeats();
+          renderSeats();
+          renderPanel();
+        });
+      }
+    }
+
+    document.getElementById("resetAllBtn").addEventListener("click", () => {
+      if (confirm("모든 좌석을 빈 상태로 초기화할까요?")) {
+        seats = createInitialSeats();
+        selectedSeatId = null;
+        saveSeats();
+        renderSeats();
+        renderPanel();
+      }
+    });
+
+    renderSeats();
+  </script>
+</body>
+</html>
